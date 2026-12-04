@@ -122,10 +122,8 @@ private fun AutoTaskAppNavigation() {
     }
 
     // ==========================================================
-    // TESTING CODE: Force skip Google Login
-    // গুগল লগইন বাইপাস করার জন্য নিচের লাইনটির কমেন্ট খুলে দিন (Uncomment)
+    // TESTING CODE: Force skip Google Login (Added here)
     // ==========================================================
-    /*
     LaunchedEffect(Unit) {
         testAuthUserOverride.value = AuthenticatedUser(
             uid = "test-user-123",
@@ -134,7 +132,6 @@ private fun AutoTaskAppNavigation() {
             displayName = "Test User"
         )
     }
-    */
     // ==========================================================
 
     val testUser by testAuthUserOverride.collectAsStateWithLifecycle()
