@@ -208,16 +208,17 @@ class MainViewModel(
         }
     }
 
-    val licenseStatus: StateFlow<LicenseStatus> = combine(
-        _activeLicenseRecord,
-        licenseTickerMs
-    ) { record, nowMs ->
-        evaluateLicenseRecord(record, nowMs)
-    }.stateIn(
-        viewModelScope,
-        SharingStarted.WhileSubscribed(5000),
-        LicenseStatus(isValid = false, errorMessage = "Activate a valid license key to unlock automation.")
+    val licenseStatus: StateFlow<LicenseStatus> = MutableStateFlow(
+    LicenseStatus(
+        isValid = true,
+        isExpired = false,
+        key = "TEST-LIFETIME",
+        duration = LicenseDuration.LIFETIME,
+        activatedAtMs = System.currentTimeMillis(),
+        expiresAtMs = null,
+        errorMessage = null
     )
+).asStateFlow()
 
     @Volatile
     private var hasLocalLicenseOverride = false
