@@ -17,15 +17,18 @@ import com.example.automation.TempMailClient
 import com.example.automation.WebViewAutomationEngine
 import com.example.data.LocalAccountStore
 import com.example.data.TelegramConfigRepository
+import com.example.data.CloudLicense
+import com.example.data.UiState // যদি UiState আপনার data প্যাকেজে থাকে
 import com.example.extensions.ExtensionManager
 import com.example.extensions.InstalledExtension
+import com.example.license.LicenseDuration
+import com.example.license.LicenseStatus
 import com.example.model.AutomationLogEntry
 import com.example.model.AutomationStep
 import com.example.model.Country2Fa
 import com.example.model.RunnerTabUiState
 import com.example.model.SavedAccountRecord
 import com.example.model.TelegramChannelConfig
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -39,7 +42,6 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.security.MessageDigest
 import java.text.SimpleDateFormat
@@ -110,9 +112,9 @@ class MainViewModel(
             initialValue = AdminAccessPolicy.isAuthorizedAdmin(currentUser, hasAdminDoc = false)
         )
 
-    // Dummy state for UI compatibility since license system is removed
-    val issuedLicensesState: StateFlow<Any> = flowOf(emptyList<Any>())
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList<Any>())
+    // Dummy valid state for UI compatibility
+    val issuedLicensesState: StateFlow<UiState<List<CloudLicense>>> = flowOf<UiState<List<CloudLicense>>>(UiState.Success(emptyList()))
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), UiState.Success(emptyList()))
 
     val savedPassword: StateFlow<String> = localAccountStore.accountPassword
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "")
@@ -163,13 +165,17 @@ class MainViewModel(
     private val _licenseNotice = MutableStateFlow<Pair<String, Boolean>?>(null)
     val licenseNotice: StateFlow<Pair<String, Boolean>?> = _licenseNotice.asStateFlow()
 
-    // Dummy license status to keep the UI running without blocking the Run button
-    val licenseStatus: StateFlow<Any> = MutableStateFlow(
-        object {
-            val isValid = true
-            val isExpired = false
-            val errorMessage: String? = null
-        }
+    // Always returns a valid, unexpired lifetime license status
+    val licenseStatus: StateFlow<LicenseStatus> = MutableStateFlow(
+        LicenseStatus(
+            isValid = true,
+            isExpired = false,
+            key = "TEST-LIFETIME",
+            duration = LicenseDuration.LIFETIME,
+            activatedAtMs = System.currentTimeMillis(),
+            expiresAtMs = null,
+            errorMessage = null
+        )
     ).asStateFlow()
 
     init {
@@ -200,18 +206,13 @@ class MainViewModel(
     private fun isCurrentlyAdmin(): Boolean =
         isAdmin.value || AdminAccessPolicy.isAuthorizedAdmin(currentUser, hasAdminDoc.value)
 
-    fun generateLicenseKey(duration: Any, maxDevices: Int = 2, note: String = ""): String {
-        // Dummy function to prevent crashes if UI calls it
-        return ""
+    // --- Dummy License Functions to prevent UI crashes ---
+    fun generateLicenseKey(duration: LicenseDuration, maxDevices: Int = 2, note: String = ""): String {
+        return "TEST-KEY"
     }
 
-    fun revokeCloudLicense(keyCode: String) {
-        // Dummy function
-    }
-
-    fun deleteCloudLicense(keyCode: String) {
-        // Dummy function
-    }
+    fun revokeCloudLicense(keyCode: String) {}
+    fun deleteCloudLicense(keyCode: String) {}
 
     fun saveTelegramConfig(title: String, url: String, description: String, requireJoin: Boolean) {
         if (!isCurrentlyAdmin()) {
@@ -233,17 +234,10 @@ class MainViewModel(
         }
     }
 
-    fun activateLicenseKey(rawKey: String): Boolean {
-        return true // Always true since license is removed
-    }
-
-    fun deactivateLicense() {
-        // Do nothing
-    }
-
-    fun clearLicenseNotice() {
-        _licenseNotice.value = null
-    }
+    fun activateLicenseKey(rawKey: String): Boolean = true
+    fun deactivateLicense() {}
+    fun clearLicenseNotice() { _licenseNotice.value = null }
+    // -----------------------------------------------------
 
     fun importExtension(uri: Uri, displayName: String? = null) {
         viewModelScope.launch {
@@ -382,6 +376,8 @@ class MainViewModel(
         if (tabIndex !in engines.indices) return
         if (_tabStates.value[tabIndex].isRunning) return
 
+        // License checking removed completely. 
+
         val cleanPwd = passwordInput.trim()
         if (cleanPwd.length < 6) {
             appendTabLog(tabIndex, "Password must be at least 6 characters before starting.", isError = true)
@@ -449,6 +445,8 @@ class MainViewModel(
     }
 
     fun startAllTabs(passwordInput: String, country: Country2Fa) {
+        // License checking removed completely.
+
         val cleanPwd = passwordInput.trim()
         if (cleanPwd.length < 6) {
             appendTabLog(_activeTabIndex.value, "Password must be at least 6 characters before starting.", isError = true)
