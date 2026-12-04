@@ -18,7 +18,7 @@ import com.example.automation.WebViewAutomationEngine
 import com.example.data.LocalAccountStore
 import com.example.data.TelegramConfigRepository
 import com.example.data.CloudLicense
-import com.example.data.UiState // যদি UiState আপনার data প্যাকেজে থাকে
+import com.example.data.UiState
 import com.example.extensions.ExtensionManager
 import com.example.extensions.InstalledExtension
 import com.example.license.LicenseDuration
@@ -36,6 +36,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.flowOf
@@ -113,8 +114,9 @@ class MainViewModel(
         )
 
     // Dummy valid state for UI compatibility
-    val issuedLicensesState: StateFlow<UiState<List<CloudLicense>>> = flowOf<UiState<List<CloudLicense>>>(UiState.Success(emptyList()))
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), UiState.Success(emptyList()))
+    val issuedLicensesState: StateFlow<UiState<List<CloudLicense>>> =
+        flowOf<UiState<List<CloudLicense>>>(UiState.Success(emptyList()))
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), UiState.Success(emptyList()))
 
     val savedPassword: StateFlow<String> = localAccountStore.accountPassword
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "")
@@ -191,7 +193,7 @@ class MainViewModel(
         viewModelScope.launch {
             localAccountStore.mailProxyEnabled
                 .catch { /* preserve default on read error */ }
-                .collect { persistedEnabled ->
+                .collect { persistedEnabled: Boolean ->
                     if (!hasLocalProxyOverride) {
                         _mailProxyEnabled.value = persistedEnabled
                         sharedTempMailClient.setProxyEnabled(persistedEnabled)
@@ -376,8 +378,6 @@ class MainViewModel(
         if (tabIndex !in engines.indices) return
         if (_tabStates.value[tabIndex].isRunning) return
 
-        // License checking removed completely. 
-
         val cleanPwd = passwordInput.trim()
         if (cleanPwd.length < 6) {
             appendTabLog(tabIndex, "Password must be at least 6 characters before starting.", isError = true)
@@ -445,8 +445,6 @@ class MainViewModel(
     }
 
     fun startAllTabs(passwordInput: String, country: Country2Fa) {
-        // License checking removed completely.
-
         val cleanPwd = passwordInput.trim()
         if (cleanPwd.length < 6) {
             appendTabLog(_activeTabIndex.value, "Password must be at least 6 characters before starting.", isError = true)
